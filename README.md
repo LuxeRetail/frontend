@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LuxeRetail storefront
 
-## Getting Started
+Next.js 16 (App Router, Cache Components) storefront for the LuxeRetail platform.
+The browser only ever talks to the Next.js server; the server talks to the Spring
+API Gateway with the JWT held in an httpOnly cookie.
 
-First, run the development server:
+## What is implemented
 
-```bash
+- Public catalog (`/`, `/products/[productId]`) served from `GET /api/products`.
+- Local + Cognito sign-in (`/login`, `/api/auth/*`), session cookie, sign-out.
+- Customer onboarding (`POST /api/users/me/customer`) from `/account`.
+- Profile, roles and order history at `/account`.
+- Order detail (`/account/orders/[orderId]`) with reservation retry and cancellation.
+- Cart in `localStorage` (`/cart`) and checkout through `POST /api/orders`.
+- Multi-stage production `Dockerfile` using Next.js standalone output and
+  `/api/health` for liveness probes.
+
+## Environment
+
+Copy `.env.example` to `.env.local` for `next dev`, or provide the same variables
+to the container.
+
+| Variable | Purpose |
+| --- | --- |
+| `API_GATEWAY_URL` | Server-side gateway URL, e.g. `http://localhost:8080` |
+| `AUTH_MODE` | `local` (dev tokens) or `cognito` (Hosted UI) |
+| `COGNITO_DOMAIN` | Hosted UI domain, no trailing slash |
+| `COGNITO_CLIENT_ID` / `COGNITO_CLIENT_SECRET` | Cognito app client |
+| `COGNITO_REDIRECT_URI` | Must match the app client callback, e.g. `https://shop.example.com/api/auth/callback` |
+| `COGNITO_SCOPES` | Defaults to `openid email profile` |
+
+## Local development
+
+The gateway and services run from `infrastructure-service`:
+
+```powershell
+docker compose --project-directory infrastructure-service up -d
+npm install
+Copy-Item .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. With `AUTH_MODE=local`, sign in with any email; the
+user service mints a short-lived HS256 token. Tick “Sign in as staff” to test
+admin routes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Catalog data comes from the product service, so create products with a `STAFF`
+or `ADMIN` token first. Empty states are rendered when nothing is published.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Production
 
-## Learn More
+```powershell
+docker build -t luxeretail/frontend .
+docker run --rm -p 3000:3000 -e API_GATEWAY_URL=http://gateway:8080 -e AUTH_MODE=cognito luxeretail/frontend
+```
 
-To learn more about Next.js, take a look at the following resources:
+`next build` performs no live network calls: pages and route handlers render per
+request. Set `AUTH_MODE=cognito` and the `COGNITO_*` values in the task
+definition; never expose the gateway URL as a `NEXT_PUBLIC_` variable.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Verification
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+npm run lint
+npm run build
+```
