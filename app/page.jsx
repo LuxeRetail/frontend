@@ -59,6 +59,10 @@ function LookSpot({ index, item, onSelect }) {
     </button>
   );
 }
+// Hash routes keep the static export working on refresh and Back.
+const goTo = (hash) => {
+  location.hash = hash;
+};
 export default function Store() {
   const [data, set] = useState(initial),
     [ready, readySet] = useState(false),
@@ -82,6 +86,13 @@ export default function Store() {
     [end, H] = useState(0),
     [expired, X] = useState(false),
     [page, G] = useState(1);
+  const [route, setRoute] = useState("");
+  useEffect(() => {
+    const read = () => setRoute(location.hash);
+    read();
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
   const boot = useRef(false),
     lock = useRef(false),
     shopRef = useRef(null);
@@ -94,6 +105,21 @@ export default function Store() {
   const admin = demo || staff(token);
   const call = (path, ...args) => api(path, token, ...args);
   const up = (path, file) => upload(path, token, file);
+  const inAdmin = route === "#/admin" || route.startsWith("#/admin/");
+  function openAdmin(page = "") {
+    open();
+    goTo("#/admin" + page);
+  }
+  function signOut() {
+    T("");
+    U(null);
+    logout();
+  }
+  // Cognito returns to "/", so remember the admin page to come back to.
+  function signIn() {
+    if (inAdmin) sessionStorage.setItem("lr-return", route);
+    run(login);
+  }
   function open(name = "") {
     E("");
     N("");
@@ -173,7 +199,10 @@ export default function Store() {
         const t = await callback();
         if (t) {
           T(t);
-          P("Account");
+          const back = sessionStorage.getItem("lr-return");
+          sessionStorage.removeItem("lr-return");
+          if (back) goTo(back);
+          else P("Account");
           await loadProfile(t);
         }
       });
@@ -419,6 +448,7 @@ export default function Store() {
       <div className="grid">
         {rows.map((p) => (
           <article key={p.productId}>
+            {/* eslint-disable-next-line react-hooks/refs -- detail() runs on click, not during render */}
             <button className="tile" onClick={() => detail(p)}>
               <Photo product={p} />
               {!!p.off && !expired && <small>−{p.off}%</small>}
@@ -458,6 +488,43 @@ export default function Store() {
     );
   }
   const actions = ["Search", "Account", "Wishlist", "Bag"];
+  if (inAdmin && ready) {
+    if (admin)
+      return (
+        <Admin
+          {...{ route, data, patch, call, up, products, catalog }}
+          signOut={demo ? undefined : signOut}
+        />
+      );
+    return (
+      <div className="gate">
+        <h2>Staff sign-in</h2>
+        <p>
+          {busy
+            ? "Checking your sign-in…"
+            : token
+              ? "This account does not have staff access."
+              : "Sign in with a staff account to open the admin pages."}
+        </p>
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
+        {!busy && !token && (
+          <button className="primary" onClick={signIn}>
+            Continue with Cognito
+          </button>
+        )}
+        {!busy && token && (
+          <button className="secondary" onClick={signOut}>
+            Sign out
+          </button>
+        )}
+        <a href="#/">← Back to shop</a>
+      </div>
+    );
+  }
   return (
     <>
       <div className="strip">
@@ -608,7 +675,7 @@ export default function Store() {
           Orders
         </button>
         {admin && (
-          <button onClick={() => open("Store management")}>
+          <button onClick={() => openAdmin()}>
             Admin dashboard
           </button>
         )}
@@ -624,7 +691,7 @@ export default function Store() {
           key={panel}
           title={panel}
           close={() => open()}
-          wide={["Store management", "Wishlist", "Shop the look"].includes(
+          wide={["Wishlist", "Shop the look"].includes(
             panel,
           )}
         >
@@ -905,22 +972,12 @@ export default function Store() {
                 </button>
               )}
               {admin && (
-                <button
-                  className="row"
-                  onClick={() => open("Store management")}
-                >
+                <button className="row" onClick={() => openAdmin()}>
                   Admin dashboard <Icon name="Next" />
                 </button>
               )}
               {!demo && token && (
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    T("");
-                    U(null);
-                    logout();
-                  }}
-                >
+                <button className="secondary" onClick={signOut}>
                   Sign out
                 </button>
               )}
@@ -1075,7 +1132,7 @@ export default function Store() {
                       className="row"
                       onClick={() => {
                         patch({ focus: e.eventId });
-                        open("Store management");
+                        openAdmin("/notifications");
                       }}
                     >
                       {e.templateCode}
@@ -1128,11 +1185,6 @@ export default function Store() {
                 Keep order
               </button>
             </>
-          )}
-          {panel === "Store management" && admin && (
-            <Admin
-              {...{ data, patch, call, up, products, run, busy, catalog, N, E }}
-            />
           )}
           {error && (
             <div className="error" role="alert">

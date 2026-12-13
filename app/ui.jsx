@@ -166,3 +166,8 @@ export function Qty({ value, set }) {
     </span>
   );
 }
+export function Badge({ s }) {
+  return (
+    <span className={"badge " + String(s || "").toLowerCase()}>{s || "—"}</span>
+  );
+}

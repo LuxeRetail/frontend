@@ -1,19 +1,6 @@
 import { useState } from "react";
 import { demo } from "./shop";
 const fields = {
-  Category: ["name", "slug", "employeeId"],
-  Product: ["categoryId", "name", "slug", "employeeId"],
-  Variant: [
-    "productId",
-    "sku",
-    "variantName",
-    "color",
-    "unitPriceMinor",
-    "currency",
-  ],
-  "Publish category": ["categoryId", "status"],
-  "Publish product": ["productId", "status"],
-  "Publish variant": ["productId", "sku", "status"],
   Warehouse: ["locationId", "name", "countryCode", "timezone"],
   "Initial stock": ["sku", "locationId", "onHandQty"],
   Employee: ["employeeNumber", "firstName", "lastName", "workEmail"],
@@ -25,22 +12,27 @@ const defaults = {
   locationId: "CMB-01",
 };
 const enc = encodeURIComponent;
-export default function Setup({ call, run, busy, catalog, data, patch, N }) {
-  const [type, T] = useState(demo ? "New style" : "Category");
+export default function Setup({
+  call,
+  run,
+  busy,
+  catalog,
+  data,
+  patch,
+  products,
+  N,
+}) {
+  const [type, T] = useState(demo ? "New style" : "Warehouse");
   const [result, R] = useState("");
   async function send(input) {
     let {
       name,
       category,
       sku,
-      productId,
-      categoryId,
       color,
       unitPriceMinor,
-      currency,
       variantName,
       locationId,
-      status,
     } = input;
     if (demo) {
       if (data.stock[sku]) throw Error("SKU is already in use.");
@@ -73,24 +65,8 @@ export default function Setup({ call, run, busy, catalog, data, patch, N }) {
       R("Published " + name + " in " + category + ".");
       return;
     }
-    const product = "/api/products/" + enc(productId);
     let response;
     switch (type) {
-      case "Category":
-        response = await call("/api/products/categories", "POST", input);
-        break;
-      case "Product":
-        response = await call("/api/products", "POST", input);
-        break;
-      case "Variant":
-        response = await call(product + "/variants", "POST", {
-          sku,
-          variantName,
-          optionValues: { color },
-          unitPriceMinor: Number(unitPriceMinor),
-          currency,
-        });
-        break;
       case "Warehouse":
         response = await call(
           "/api/inventory/locations/" + enc(locationId),
@@ -105,33 +81,21 @@ export default function Setup({ call, run, busy, catalog, data, patch, N }) {
           { expectedVersion: 0, onHandQty: Number(input.onHandQty) },
         );
         break;
-      case "Employee":
+      default:
         response = await call("/api/users/employees", "POST", input);
-        break;
-      default: {
-        const target =
-          type === "Publish category"
-            ? "/api/products/categories/" + enc(categoryId)
-            : type === "Publish variant"
-              ? product + "/variants/" + enc(sku)
-              : product;
-        response = await call(target + "/status", "PUT", { status });
-      }
     }
     R(
       "Saved · " +
-        (response?.employeeId ||
-          response?.productId ||
-          response?.categoryId ||
-          sku ||
-          name ||
-          status),
+        (response?.employeeNumber || sku || name || locationId),
     );
     await catalog();
   }
   return (
     <>
-      <h3>{demo ? "Add a demo style" : "Catalog & operations"}</h3>
+      <h3>{demo ? "Add a demo style" : "Warehouses, stock and staff"}</h3>
+      {!demo && (
+        <p>Products and categories are added from their own tabs.</p>
+      )}
       {demo ? (
         <p>
           The style will appear in the storefront with its own stock record at
@@ -186,10 +150,15 @@ export default function Setup({ call, run, busy, catalog, data, patch, N }) {
               k
                 .replace(/[A-Z]/g, (x) => " " + x.toLowerCase())
                 .replace(/^./, (x) => x.toUpperCase())}
-            {k === "status" ? (
-              <select name={k}>
-                <option>ACTIVE</option>
-                <option>INACTIVE</option>
+            {k === "sku" && !demo ? (
+              <select name={k} required>
+                {products.flatMap((p) =>
+                  (p.variants || []).map((v) => (
+                    <option key={v.sku} value={v.sku}>
+                      {p.name} · {v.variantName}
+                    </option>
+                  )),
+                )}
               </select>
             ) : k === "photo" ? (
               <select name={k}>

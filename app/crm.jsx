@@ -1,46 +1,39 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { demo, list, money } from "./shop";
+import { Badge } from "./ui";
+import { DataTable, Facts } from "./table";
+import {
+  allPages,
+  categoriesPath,
+  categoryLabel,
+  productsPath,
+} from "./catalog-data";
 const enc = encodeURIComponent;
 const date = (v) => (v ? new Date(v).toLocaleDateString("en-GB") : "—");
 const name = (c) =>
   [c.firstName, c.lastName].filter(Boolean).join(" ") || c.email || c.customerId;
-const Badge = ({ s }) => (
-  <span className={"badge " + String(s || "").toLowerCase()}>{s || "—"}</span>
-);
-async function allPages(call, path) {
-  let rows = [],
-    cursor = "";
-  for (let i = 0; i < 10; i++) {
-    const page = await call(path + (cursor ? "&cursor=" + enc(cursor) : ""));
-    rows = rows.concat(list(page));
-    cursor = page?.nextCursor;
-    if (!cursor) break;
-  }
-  return rows;
-}
-const productsPath = "/api/products?storefront=false&limit=100";
-const lowest = (p) => {
-  const prices = (p.variants || []).map((v) => v.unitPriceMinor);
-  return prices.length ? Math.min(...prices) : null;
-};
-
-export function Overview({ call, run, busy, go }) {
+export function Overview({ call, run, busy, go, showProducts }) {
   const [d, setD] = useState(null);
   const load = () =>
     run(async () => {
-      const [products, orders, customers, employees] = await Promise.all([
-        allPages(call, productsPath),
-        call("/api/orders").then(list),
-        call("/api/users/customers").then(list),
-        call("/api/users/employees").then(list),
-      ]);
-      setD({ products, orders, customers, employees });
+      const [products, categories, orders, customers, employees] =
+        await Promise.all([
+          allPages(call, productsPath),
+          allPages(call, categoriesPath),
+          call("/api/orders").then(list),
+          call("/api/users/customers").then(list),
+          // Only admins may list employees; the rest of the overview still loads.
+          call("/api/users/employees")
+            .then(list)
+            .catch(() => null),
+        ]);
+      setD({ products, categories, orders, customers, employees });
     });
   useEffect(() => {
     if (!demo) load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (demo) return <p>Overview needs a connected gateway.</p>;
-  if (!d) return busy ? <p>Loading…</p> : null;
+  if (!d) return null;
   const by = (rows, key) =>
     rows.reduce((m, r) => ({ ...m, [r[key]]: (m[r[key]] || 0) + 1 }), {});
   const ps = by(d.products, "status"),
@@ -50,12 +43,13 @@ export function Overview({ call, run, busy, go }) {
     .reduce((s, o) => s + (o.totalMinor || 0), 0);
   const cur = d.orders[0]?.currency;
   const kpis = [
-    ["Published products", ps.ACTIVE || 0, "Catalog"],
-    ["Not published", d.products.length - (ps.ACTIVE || 0), "Catalog"],
-    ["Orders", d.orders.length, "Orders"],
-    ["Revenue", money(revenue, cur), "Orders"],
-    ["Customers", d.customers.length, "Customers"],
-    ["Employees", d.employees.length, "Employees"],
+    ["Published products", ps.ACTIVE || 0, "products"],
+    ["Not published", d.products.length - (ps.ACTIVE || 0), "products"],
+    ["Categories", d.categories.length, "categories"],
+    ["Orders", d.orders.length, "orders"],
+    ["Revenue", money(revenue, cur), "orders"],
+    ["Customers", d.customers.length, "users"],
+    ["Employees", d.employees?.length ?? "—", "employees"],
   ];
   return (
     <>
@@ -67,6 +61,51 @@ export function Overview({ call, run, busy, go }) {
           </button>
         ))}
       </div>
+      <h3>Categories</h3>
+      <div className="scroll">
+        <table className="grid">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Status</th>
+              <th className="num">Published</th>
+              <th className="num">Products</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.categories.map((c) => {
+              const mine = d.products.filter(
+                (p) => p.categoryId === c.categoryId,
+              );
+              return (
+                <tr
+                  key={c.categoryId}
+                  className="click"
+                  onClick={() => showProducts(c.categoryId)}
+                >
+                  <td>
+                    <button className="link">
+                      {categoryLabel(d.categories, c.categoryId)}
+                    </button>
+                  </td>
+                  <td>
+                    <Badge s={c.status} />
+                  </td>
+                  <td className="num">
+                    {mine.filter((p) => p.status === "ACTIVE").length}
+                  </td>
+                  <td className="num">{mine.length}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!d.categories.length && (
+        <button className="secondary" onClick={() => go("categories")}>
+          Add your first category
+        </button>
+      )}
       <h3>Orders by status</h3>
       <div className="chips">
         {Object.entries(os).map(([k, v]) => (
@@ -106,215 +145,38 @@ export function Overview({ call, run, busy, go }) {
   );
 }
 
-export function Catalog({ call, up, run, busy, N, catalog }) {
-  const [rows, setRows] = useState(null),
-    [cats, setCats] = useState({}),
-    [filter, setFilter] = useState("ALL"),
-    [q, setQ] = useState(""),
-    [open, setOpen] = useState(""),
-    pick = useRef(null),
-    target = useRef("");
-  const load = () =>
-    run(async () => {
-      const [products, categories] = await Promise.all([
-        allPages(call, productsPath),
-        call("/api/products/categories?limit=100").then(list),
-      ]);
-      setCats(Object.fromEntries(categories.map((c) => [c.categoryId, c.name])));
-      setRows(products);
-    });
+const orderNo = (o) => o.orderNumber || o.orderId.slice(0, 8);
+const spent = (orders) =>
+  orders
+    .filter((o) => !/CANCEL/i.test(o.status))
+    .reduce((s, o) => s + (o.totalMinor || 0), 0);
+
+function Addresses({ call, customerId }) {
+  const [rows, setRows] = useState(null);
   useEffect(() => {
-    if (!demo) load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (demo) return <p>Catalog needs a connected gateway.</p>;
-  if (!rows) return busy ? <p>Loading…</p> : null;
-  const setStatus = (path, status, label) =>
-    run(async () => {
-      await call(path + "/status", "PUT", { status });
-      await Promise.all([load(), catalog()]);
-      N(label);
-    });
-  const shown = rows.filter(
-    (p) =>
-      (filter === "ALL" || p.status === filter) &&
-      (p.name + " " + p.slug + " " + (p.variants || []).map((v) => v.sku))
-        .toLowerCase()
-        .includes(q.toLowerCase()),
-  );
-  const count = (s) => rows.filter((p) => p.status === s).length;
-  return (
-    <>
-      <div className="options">
-        {["ALL", "ACTIVE", "DRAFT", "INACTIVE", "ARCHIVED"].map((s) => (
-          <button
-            key={s}
-            className={filter === s ? "selected" : ""}
-            onClick={() => setFilter(s)}
-          >
-            {s === "ALL" ? "All " + rows.length : s + " " + count(s)}
-          </button>
-        ))}
-      </div>
-      <input
-        className="search"
-        placeholder="Search name, slug or SKU"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      <input
-        ref={pick}
-        type="file"
-        hidden
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        onChange={(e) => {
-          const file = e.target.files[0];
-          e.target.value = "";
-          if (file)
-            run(async () => {
-              await up("/api/products/" + enc(target.current) + "/image", file);
-              await Promise.all([load(), catalog()]);
-              N("Image uploaded.");
-            });
-        }}
-      />
-      <div className="scroll">
-        <table className="grid">
-          <thead>
-            <tr>
-              <th>Image</th>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Status</th>
-              <th>Variants</th>
-              <th className="num">From</th>
-              <th>Updated</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((p) => {
-              const path = "/api/products/" + enc(p.productId),
-                vs = p.variants || [],
-                live = vs.filter((v) => v.status === "ACTIVE").length;
-              return (
-                <Fragment key={p.productId}>
-                  <tr>
-                    <td>
-                      <span
-                        className="thumb"
-                        style={
-                          p.imageUrl?.startsWith("https://")
-                            ? { backgroundImage: "url(" + p.imageUrl + ")" }
-                            : undefined
-                        }
-                      />
-                    </td>
-                    <td>
-                      <b>{p.name}</b>
-                      <br />
-                      <small>{p.slug}</small>
-                    </td>
-                    <td>{cats[p.categoryId] || "—"}</td>
-                    <td>
-                      <Badge s={p.status} />
-                    </td>
-                    <td>
-                      {live}/{vs.length} live
-                    </td>
-                    <td className="num">
-                      {lowest(p) == null
-                        ? "—"
-                        : money(lowest(p), vs[0]?.currency)}
-                    </td>
-                    <td>{date(p.updatedAt)}</td>
-                    <td className="acts">
-                      {p.status === "ACTIVE" ? (
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            setStatus(path, "INACTIVE", "Unpublished.")
-                          }
-                        >
-                          Unpublish
-                        </button>
-                      ) : (
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            setStatus(path, "ACTIVE", "Published.")
-                          }
-                        >
-                          Publish
-                        </button>
-                      )}
-                      <button
-                        disabled={busy}
-                        onClick={() => {
-                          target.current = p.productId;
-                          pick.current.click();
-                        }}
-                      >
-                        {p.imageUrl ? "Change image" : "Add image"}
-                      </button>
-                      <button
-                        onClick={() =>
-                          setOpen(open === p.productId ? "" : p.productId)
-                        }
-                      >
-                        Variants
-                      </button>
-                    </td>
-                  </tr>
-                  {open === p.productId && (
-                    <tr>
-                      <td colSpan="8">
-                        {vs.map((v) => (
-                          <div className="row sub" key={v.sku}>
-                            <span>
-                              {v.sku} · {v.variantName}
-                            </span>
-                            <span>{money(v.unitPriceMinor, v.currency)}</span>
-                            <Badge s={v.status} />
-                            <button
-                              disabled={busy}
-                              onClick={() =>
-                                setStatus(
-                                  path + "/variants/" + enc(v.sku),
-                                  v.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-                                  v.status === "ACTIVE"
-                                    ? "Variant unpublished."
-                                    : "Variant published.",
-                                )
-                              }
-                            >
-                              {v.status === "ACTIVE" ? "Unpublish" : "Publish"}
-                            </button>
-                          </div>
-                        ))}
-                        {!vs.length && <p>No variants yet. Add one in Setup.</p>}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {!shown.length && <p>No products match.</p>}
-      <button className="secondary" disabled={busy} onClick={load}>
-        Refresh
-      </button>
-    </>
-  );
+    let active = true;
+    call("/api/users/customers/" + enc(customerId) + "/addresses")
+      .then(list)
+      .catch(() => [])
+      .then((found) => active && setRows(found));
+    return () => {
+      active = false;
+    };
+  }, [customerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rows) return <p>Loading addresses…</p>;
+  if (!rows.length) return <p>No saved addresses.</p>;
+  return rows.map((a, i) => (
+    <p key={i}>
+      {[a.line1, a.line2, a.city, a.postalCode, a.countryCode]
+        .filter(Boolean)
+        .join(", ")}
+    </p>
+  ));
 }
 
 export function Customers({ call, run, busy }) {
   const [rows, setRows] = useState(null),
-    [orders, setOrders] = useState([]),
-    [sel, setSel] = useState(null),
-    [addr, setAddr] = useState([]),
-    [q, setQ] = useState("");
+    [orders, setOrders] = useState([]);
   const load = () =>
     run(async () => {
       const [c, o] = await Promise.all([
@@ -328,102 +190,251 @@ export function Customers({ call, run, busy }) {
     if (!demo) load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (demo) return <p>Customers need a connected gateway.</p>;
-  if (!rows) return busy ? <p>Loading…</p> : null;
+  if (!rows) return null;
   const mine = (c) => orders.filter((o) => o.customerId === c.customerId);
-  const spend = (c) =>
-    mine(c)
-      .filter((o) => !/CANCEL/i.test(o.status))
-      .reduce((s, o) => s + (o.totalMinor || 0), 0);
-  const shown = rows.filter((c) =>
-    (name(c) + " " + (c.email || "")).toLowerCase().includes(q.toLowerCase()),
-  );
-  function pick(c) {
-    setSel(c);
-    setAddr([]);
-    run(async () =>
-      setAddr(
-        list(await call("/api/users/customers/" + enc(c.customerId) + "/addresses")),
-      ),
-    );
-  }
   return (
     <>
-      <input
-        className="search"
-        placeholder="Search customers"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      <div className="scroll">
-        <table className="grid">
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Email</th>
-              <th>Status</th>
-              <th className="num">Orders</th>
-              <th className="num">Spend</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((c) => (
-              <tr
-                key={c.customerId}
-                className={sel?.customerId === c.customerId ? "on" : "click"}
-                onClick={() => pick(c)}
-              >
-                <td>{name(c)}</td>
-                <td>{c.email || "—"}</td>
-                <td>
-                  <Badge s={c.status} />
-                </td>
-                <td className="num">{mine(c).length}</td>
-                <td className="num">
-                  {money(spend(c), mine(c)[0]?.currency)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!shown.length && <p>No customers yet.</p>}
-      {sel && (
-        <section className="record">
-          <small>Customer profile</small>
-          <h3>{name(sel)}</h3>
-          {Object.entries(sel)
-            .filter(([, v]) => v != null && typeof v !== "object")
-            .map(([k, v]) => (
-              <div className="row" key={k}>
-                <b>{k}</b>
-                <span>{String(v)}</span>
+      <DataTable
+        name="customers"
+        rows={rows}
+        rowKey={(c) => c.customerId}
+        empty="No customers yet."
+        columns={[
+          { title: "Customer", value: name },
+          { title: "Email", value: (c) => c.email },
+          {
+            title: "Status",
+            value: (c) => c.status,
+            cell: (c) => <Badge s={c.status} />,
+          },
+          { title: "Orders", num: true, value: (c) => mine(c).length },
+          {
+            title: "Spend",
+            num: true,
+            value: (c) => spent(mine(c)),
+            cell: (c) => money(spent(mine(c)), mine(c)[0]?.currency),
+          },
+        ]}
+        view={(c) => (
+          <>
+            <Facts
+              items={Object.entries(c).filter(
+                ([, v]) => v != null && typeof v !== "object",
+              )}
+            />
+            <h4>Addresses</h4>
+            <Addresses call={call} customerId={c.customerId} />
+            <h4>Orders</h4>
+            {mine(c).map((o) => (
+              <div className="row sub" key={o.orderId}>
+                <span>
+                  {orderNo(o)} · {date(o.createdAt)}
+                </span>
+                <Badge s={o.status} />
+                <span>{money(o.totalMinor, o.currency)}</span>
               </div>
             ))}
-          <h3>Addresses</h3>
-          {addr.map((a, i) => (
-            <p key={i}>
-              {[a.line1, a.line2, a.city, a.postalCode, a.countryCode]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-          ))}
-          {!addr.length && <p>No saved addresses.</p>}
-          <h3>Orders</h3>
-          {mine(sel).map((o) => (
-            <div className="row" key={o.orderId}>
-              <span>
-                {o.orderNumber || o.orderId.slice(0, 8)} · {date(o.createdAt)}
-              </span>
-              <Badge s={o.status} />
-              <span>{money(o.totalMinor, o.currency)}</span>
-            </div>
-          ))}
-          {!mine(sel).length && <p>No orders yet.</p>}
-        </section>
-      )}
+            {!mine(c).length && <p>No orders yet.</p>}
+          </>
+        )}
+      />
       <button className="secondary" disabled={busy} onClick={load}>
         Refresh
       </button>
+    </>
+  );
+}
+
+/** Rows for one page, loaded when it opens and again on Refresh. */
+function useRows(run, fetch, sample) {
+  const [rows, setRows] = useState(demo ? sample : null);
+  const load = () => run(async () => setRows(await fetch()));
+  useEffect(() => {
+    if (!demo) load();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return [rows, load];
+}
+
+function Refresh({ load, busy }) {
+  return demo ? null : (
+    <button className="secondary" disabled={busy} onClick={load}>
+      Refresh
+    </button>
+  );
+}
+
+export function Orders({ call, run, busy, data }) {
+  const [rows, load] = useRows(
+    run,
+    async () => list(await call("/api/orders")),
+    data.orders,
+  );
+  if (!rows) return null;
+  return (
+    <>
+      <DataTable
+        name="orders"
+        rows={rows}
+        rowKey={(o) => o.orderId || o.orderNumber}
+        empty="No orders yet."
+        columns={[
+          { title: "Order", value: (o) => o.orderNumber || o.orderId },
+          {
+            title: "Placed",
+            value: (o) => o.createdAt,
+            cell: (o) => date(o.createdAt),
+          },
+          {
+            title: "Status",
+            value: (o) => o.status,
+            cell: (o) => <Badge s={o.status} />,
+          },
+          {
+            title: "Items",
+            num: true,
+            value: (o) => (o.items || []).reduce((n, i) => n + i.quantity, 0),
+          },
+          {
+            title: "Total",
+            num: true,
+            value: (o) => o.totalMinor,
+            cell: (o) => money(o.totalMinor, o.currency),
+          },
+        ]}
+        view={(o) => (
+          <>
+            {(o.items || []).map((i, n) => (
+              <div className="row sub" key={n}>
+                <span>
+                  {i.productName || i.name || i.sku} <small>{i.sku}</small>
+                </span>
+                <span>× {i.quantity}</span>
+                <span>{money(i.unitPriceMinor, o.currency)}</span>
+              </div>
+            ))}
+            <Facts
+              items={[
+                ["Order ID", o.orderId],
+                ["Customer ID", o.customerId],
+                ...(o.addresses || []).map((a) => [
+                  a.addressType === "BILLING" ? "Billing" : "Ship to",
+                  [
+                    a.recipientName,
+                    a.line1,
+                    a.city,
+                    a.postalCode,
+                    a.countryCode,
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                ]),
+              ]}
+            />
+          </>
+        )}
+      />
+      <Refresh load={load} busy={busy} />
+    </>
+  );
+}
+
+export function Employees({ call, run, busy }) {
+  const [rows, load] = useRows(
+    run,
+    async () => list(await call("/api/users/employees")),
+    [{ employeeId: "demo", firstName: "Store", lastName: "manager" }],
+  );
+  if (!rows) return null;
+  return (
+    <>
+      <DataTable
+        name="employees"
+        rows={rows}
+        rowKey={(e) => e.employeeId}
+        empty="No employees yet. Add one under Setup."
+        columns={[
+          {
+            title: "Name",
+            value: (e) =>
+              [e.firstName, e.lastName].filter(Boolean).join(" "),
+          },
+          { title: "Number", value: (e) => e.employeeNumber },
+          { title: "Email", value: (e) => e.workEmail },
+          {
+            title: "Status",
+            value: (e) => e.employmentStatus,
+            cell: (e) => <Badge s={e.employmentStatus} />,
+          },
+        ]}
+        view={(e) => (
+          <Facts
+            items={[
+              ["Job title", e.jobTitle],
+              ["Department", e.department],
+              ["Location", e.homeLocationId],
+              ["Hired", e.hiredAt && date(e.hiredAt)],
+              ["Employee ID", e.employeeId],
+            ]}
+          />
+        )}
+      />
+      <Refresh load={load} busy={busy} />
+    </>
+  );
+}
+
+const messages = {
+  ORDER_CREATED: "Order received",
+  ORDER_RESERVED: "Stock reserved",
+  ORDER_FAILED: "Reservation failed",
+  ORDER_CANCELLED: "Order cancelled",
+};
+
+export function Notifications({ call, run, busy, data }) {
+  const [rows, load] = useRows(
+    run,
+    async () => list(await call("/api/notifications")),
+    data.events,
+  );
+  if (!rows) return null;
+  const message = (r) => messages[r.templateCode] || r.templateCode;
+  return (
+    <>
+      <DataTable
+        name="notifications"
+        rows={rows}
+        rowKey={(r) => r.eventId + (r.channelRecipientKey || "")}
+        empty="No notifications yet. They appear after an order is placed."
+        columns={[
+          { title: "Message", value: message },
+          {
+            title: "Status",
+            value: (r) => r.status,
+            cell: (r) => <Badge s={r.status} />,
+          },
+          { title: "Channel", value: (r) => r.channel },
+          { title: "Attempts", num: true, value: (r) => r.attemptCount },
+          {
+            title: "Sent",
+            value: (r) => r.sentAt,
+            cell: (r) =>
+              r.sentAt ? new Date(r.sentAt).toLocaleString("en-GB") : "—",
+          },
+        ]}
+        view={(r) => (
+          <Facts
+            items={[
+              ["Order ID", r.orderId],
+              ["Customer ID", r.customerId],
+              ["Event ID", r.eventId],
+              ["Provider reference", r.providerMessageId],
+              ["Error", r.lastErrorCode],
+              ["Next attempt", r.nextAttemptAt],
+            ]}
+          />
+        )}
+      />
+      <Refresh load={load} busy={busy} />
     </>
   );
 }
