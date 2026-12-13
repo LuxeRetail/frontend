@@ -16,6 +16,7 @@ import {
   useCreator,
   variantPath,
 } from "./catalog-data";
+import { available, loadStock, stockPath } from "./stock-data";
 
 const enc = encodeURIComponent;
 const statuses = ["ALL", "ACTIVE", "DRAFT", "INACTIVE", "ARCHIVED"];
@@ -32,11 +33,13 @@ function useCatalog({ call, run, catalog, N }) {
   const [data, setData] = useState(null),
     who = useCreator(call);
   const fetchAll = async () => {
-    const [products, categories] = await Promise.all([
+    const [products, categories, held] = await Promise.all([
       allPages(call, productsPath),
       allPages(call, categoriesPath),
+      // The catalog stays usable if inventory is unreachable.
+      loadStock(call).catch(() => ({ locations: [], stock: [] })),
     ]);
-    setData({ products, categories });
+    setData({ products, categories, ...held });
   };
   const load = () =>
     run(async () => {
@@ -84,7 +87,7 @@ function Creator({ who }) {
 function needCreator(who) {
   if (!who.creator)
     throw Error(
-      "Your account has no active employee record. Add one under Setup.",
+      "Your account has no active employee record. Add one on the Employees page.",
     );
   return who.creator;
 }
@@ -123,24 +126,6 @@ async function each(rows, work, done) {
       count + " " + done + ". Not changed: " + failed.join("; "),
     );
   return count + " " + done + ".";
-}
-
-function Stock({ call, sku }) {
-  const [text, setText] = useState("Checking…");
-  useEffect(() => {
-    let active = true;
-    call("/api/inventory/stock/" + enc(sku) + "/CMB-01")
-      .then(
-        (s) =>
-          (s.availableQty ?? s.onHandQty - (s.reservedQty || 0)) + " available",
-      )
-      .catch(() => "No stock record")
-      .then((value) => active && setText(value));
-    return () => {
-      active = false;
-    };
-  }, [sku]); // eslint-disable-line react-hooks/exhaustive-deps
-  return text;
 }
 
 function CategorySelect({ categories, ...rest }) {
@@ -420,7 +405,7 @@ export function Categories({ call, run, busy, N, catalog, showProducts }) {
   );
 }
 
-function VariantFields() {
+function VariantFields({ locations }) {
   return (
     <>
       <label>
@@ -436,12 +421,25 @@ function VariantFields() {
         <input name="colour" />
       </label>
       <label>
-        Opening stock (optional)
-        <input name="stock" type="number" min="0" step="1" />
+        Warehouse
+        <select name="warehouse" disabled={!locations.length}>
+          {locations.map((l) => (
+            <option key={l.locationId} value={l.locationId}>
+              {l.name} ({l.locationId})
+            </option>
+          ))}
+        </select>
       </label>
       <label>
-        Warehouse
-        <input name="warehouse" required defaultValue="CMB-01" />
+        Opening stock (optional)
+        <input
+          name="stock"
+          type="number"
+          min="0"
+          step="1"
+          disabled={!locations.length}
+          placeholder={locations.length ? "" : "Add a warehouse first"}
+        />
       </label>
     </>
   );
@@ -461,16 +459,15 @@ async function addVariant(call, productId, productName, f) {
   });
   if (f.stock.value !== "")
     try {
-      await call(
-        "/api/inventory/stock/" + enc(sku) + "/" + enc(f.warehouse.value.trim()),
-        "PUT",
-        { expectedVersion: 0, onHandQty: Number(f.stock.value) },
-      );
+      await call(stockPath(sku, f.warehouse.value), "PUT", {
+        expectedVersion: 0,
+        onHandQty: Number(f.stock.value),
+      });
     } catch (e) {
       throw Error(
         "Variant " +
           sku +
-          " saved, but its stock was not. Check the warehouse exists (Setup), then set stock under Inventory. " +
+          " saved, but its stock was not. Set it on the Inventory page. " +
           e.message,
       );
     }
@@ -485,7 +482,7 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
     target = useRef("");
   if (demo) return <p>Catalog needs a connected gateway.</p>;
   if (!data) return null;
-  const { products: rows, categories } = data;
+  const { products: rows, categories, locations, stock } = data;
   const usable = categories.filter((c) => c.status !== "ARCHIVED");
   const inCategory = rows.filter((p) => !category || p.categoryId === category);
   const shown = inCategory.filter(
@@ -556,7 +553,7 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
                 defaultValue={category || usable[0].categoryId}
               />
             </label>
-            <VariantFields />
+            <VariantFields locations={locations} />
             <label>
               Image (optional)
               <input name="image" type="file" accept={images} />
@@ -750,7 +747,16 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
                     </form>
                   )}
                   <span>
-                    <Stock call={call} sku={v.sku} />
+                    {locations
+                      .map((l) => {
+                        const record = stock.find(
+                          (s) =>
+                            s.sku === v.sku && s.locationId === l.locationId,
+                        );
+                        return record && l.name + " " + available(record);
+                      })
+                      .filter(Boolean)
+                      .join(" · ") || "Not stocked"}
                   </span>
                   <Badge s={v.status} />
                   {!archived && v.status !== "ARCHIVED" && (
@@ -789,7 +795,7 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
                     });
                   }}
                 >
-                  <VariantFields />
+                  <VariantFields locations={locations} />
                   <div className="acts">
                     <button disabled={busy}>Add variant</button>
                   </div>

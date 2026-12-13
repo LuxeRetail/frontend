@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import Setup from "./setup";
+import DemoStyle from "./demo-style";
+import { Inventory, Warehouses } from "./stock";
 import { Catalog, Categories } from "./catalog";
 import {
   Customers,
@@ -17,13 +18,18 @@ const menu = [
   ["", "Dashboard"],
   ["categories", "Categories"],
   ["products", "Products"],
+  ["inventory", "Inventory"],
+  ["warehouses", "Warehouses"],
   ["orders", "Orders"],
   ["users", "Users"],
   ["employees", "Employees"],
   ["notifications", "Notifications"],
-  ["inventory", "Inventory"],
-  ...(demo ? [["pricing", "Demo pricing"]] : []),
-  ["setup", "Setup"],
+  ...(demo
+    ? [
+        ["pricing", "Demo pricing"],
+        ["style", "Demo new style"],
+      ]
+    : []),
   ["health", "Health"],
 ];
 
@@ -121,110 +127,6 @@ function Lookup({ call, run, busy }) {
       {rows.map((r, i) => (
         <Delivery key={i} row={r} />
       ))}
-    </>
-  );
-}
-
-function Inventory({ call, run, busy, N, data, patch, products }) {
-  const variants = products.flatMap((p) =>
-    (p.variants || []).map((v) => ({ ...v, name: p.name })),
-  );
-  const [stock, W] = useState(null),
-    [sku, K] = useState(variants[0]?.sku || ""),
-    [location, L] = useState("CMB-01"),
-    [onHand, Z] = useState(0);
-  const path = "/api/inventory/stock/" + enc(sku) + "/" + enc(location);
-  return (
-    <>
-      <form
-        className="entry-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(async () => {
-            const s = demo ? data.stock[sku] : await call(path);
-            if (!s) throw Error("Unknown SKU");
-            W(s);
-            Z(s.onHandQty);
-          });
-        }}
-      >
-        <label>
-          SKU
-          <input
-            required
-            list="items"
-            value={sku}
-            onChange={(e) => {
-              K(e.target.value);
-              W(null);
-            }}
-          />
-        </label>
-        <datalist id="items">
-          {variants.map((v) => (
-            <option key={v.sku} value={v.sku}>
-              {v.name} · {v.variantName}
-            </option>
-          ))}
-        </datalist>
-        <label>
-          Location
-          <input
-            required
-            readOnly={demo}
-            value={location}
-            onChange={(e) => {
-              L(e.target.value);
-              W(null);
-            }}
-          />
-        </label>
-        <button className="secondary" disabled={busy}>
-          Check stock
-        </button>
-      </form>
-      {stock && (
-        <form
-          className="entry-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(async () => {
-              const next = {
-                ...stock,
-                onHandQty: Number(onHand),
-                version: stock.version + 1,
-              };
-              if (demo) patch({ stock: { ...data.stock, [sku]: next } });
-              else
-                await call(path, "PUT", {
-                  onHandQty: Number(onHand),
-                  expectedVersion: stock.version,
-                });
-              W(demo ? next : await call(path));
-              N("Stock updated.");
-            });
-          }}
-        >
-          <p>
-            Reserved {stock.reservedQty} · Available{" "}
-            {stock.availableQty ?? stock.onHandQty - stock.reservedQty} · Version{" "}
-            {stock.version}
-          </p>
-          <label>
-            On hand
-            <input
-              type="number"
-              required
-              min={stock.reservedQty || 0}
-              value={onHand}
-              onChange={(e) => Z(e.target.value)}
-            />
-          </label>
-          <button className="primary" disabled={busy}>
-            Update stock
-          </button>
-        </form>
-      )}
     </>
   );
 }
@@ -404,8 +306,8 @@ export default function Admin({
           />
         )}
         {page === "orders" && <Orders {...shared} data={data} />}
-        {page === "users" && <Customers {...shared} />}
-        {page === "employees" && <Employees {...shared} />}
+        {page === "users" && <Customers {...shared} N={N} />}
+        {page === "employees" && <Employees {...shared} N={N} />}
         {page === "notifications" && (
           <>
             <Notifications {...shared} data={data} />
@@ -415,12 +317,13 @@ export default function Admin({
         {page === "inventory" && (
           <Inventory {...shared} {...{ N, data, patch, products }} />
         )}
+        {page === "warehouses" && (
+          <Warehouses {...shared} {...{ N, data, patch, products }} />
+        )}
         {page === "pricing" && (
           <DemoPricing {...shared} {...{ N, patch, products }} />
         )}
-        {page === "setup" && (
-          <Setup {...shared} {...{ catalog, data, patch, products, N }} />
-        )}
+        {page === "style" && <DemoStyle {...shared} {...{ data, patch, N }} />}
         {page === "health" && <Health {...shared} />}
       </div>
     </div>

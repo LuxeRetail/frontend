@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { demo, list, money } from "./shop";
 import { Badge } from "./ui";
 import { DataTable, Facts } from "./table";
+import { StockSummary } from "./stock";
+import { loadStock } from "./stock-data";
 import {
   allPages,
   categoriesPath,
@@ -11,12 +13,14 @@ import {
 const enc = encodeURIComponent;
 const date = (v) => (v ? new Date(v).toLocaleDateString("en-GB") : "—");
 const name = (c) =>
-  [c.firstName, c.lastName].filter(Boolean).join(" ") || c.email || c.customerId;
+  [c.firstName, c.lastName].filter(Boolean).join(" ") ||
+  c.contactEmail ||
+  c.customerId;
 export function Overview({ call, run, busy, go, showProducts }) {
   const [d, setD] = useState(null);
   const load = () =>
     run(async () => {
-      const [products, categories, orders, customers, employees] =
+      const [products, categories, orders, customers, employees, held] =
         await Promise.all([
           allPages(call, productsPath),
           allPages(call, categoriesPath),
@@ -26,8 +30,9 @@ export function Overview({ call, run, busy, go, showProducts }) {
           call("/api/users/employees")
             .then(list)
             .catch(() => null),
+          loadStock(call).catch(() => null),
         ]);
-      setD({ products, categories, orders, customers, employees });
+      setD({ products, categories, orders, customers, employees, held });
     });
   useEffect(() => {
     if (!demo) load();
@@ -61,6 +66,11 @@ export function Overview({ call, run, busy, go, showProducts }) {
           </button>
         ))}
       </div>
+      {d.held ? (
+        <StockSummary products={d.products} {...d.held} go={go} />
+      ) : (
+        <p>Stock figures are unavailable right now.</p>
+      )}
       <h3>Categories</h3>
       <div className="scroll">
         <table className="grid">
@@ -174,7 +184,7 @@ function Addresses({ call, customerId }) {
   ));
 }
 
-export function Customers({ call, run, busy }) {
+export function Customers({ call, run, busy, N }) {
   const [rows, setRows] = useState(null),
     [orders, setOrders] = useState([]);
   const load = () =>
@@ -192,8 +202,47 @@ export function Customers({ call, run, busy }) {
   if (demo) return <p>Customers need a connected gateway.</p>;
   if (!rows) return null;
   const mine = (c) => orders.filter((o) => o.customerId === c.customerId);
+  function create(e) {
+    e.preventDefault();
+    const form = e.currentTarget,
+      f = form.elements;
+    run(async () => {
+      await call("/api/users/customers", "POST", {
+        firstName: f.firstName.value.trim(),
+        lastName: f.lastName.value.trim(),
+        contactEmail: f.email.value.trim(),
+        phoneE164: f.phone.value.trim() || undefined,
+      });
+      form.reset();
+      const found = await allPages(call, "/api/users/customers?limit=100");
+      setRows(found);
+      N("Customer added.");
+    });
+  }
   return (
     <>
+      <h3>Add customer</h3>
+      <form className="entry-form" onSubmit={create}>
+        <label>
+          First name
+          <input name="firstName" required maxLength="100" pattern=".*\S.*" />
+        </label>
+        <label>
+          Last name
+          <input name="lastName" required maxLength="100" pattern=".*\S.*" />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" required maxLength="255" />
+        </label>
+        <label>
+          Phone (optional)
+          <input name="phone" maxLength="32" />
+        </label>
+        <div className="acts">
+          <button disabled={busy}>Save customer</button>
+        </div>
+      </form>
       <DataTable
         name="customers"
         rows={rows}
@@ -201,7 +250,7 @@ export function Customers({ call, run, busy }) {
         empty="No customers yet."
         columns={[
           { title: "Customer", value: name },
-          { title: "Email", value: (c) => c.email },
+          { title: "Email", value: (c) => c.contactEmail },
           {
             title: "Status",
             value: (c) => c.status,
@@ -338,20 +387,93 @@ export function Orders({ call, run, busy, data }) {
   );
 }
 
-export function Employees({ call, run, busy }) {
+export function Employees({ call, run, busy, N }) {
   const [rows, load] = useRows(
     run,
     async () => list(await call("/api/users/employees")),
     [{ employeeId: "demo", firstName: "Store", lastName: "manager" }],
   );
+  const [warehouses, setWarehouses] = useState([]);
+  useEffect(() => {
+    if (!demo)
+      call("/api/inventory/locations")
+        .then(list)
+        .catch(() => [])
+        .then(setWarehouses);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows) return null;
+  const warehouse = (e) =>
+    warehouses.find((w) => w.locationId === e.homeLocationId)?.name ||
+    e.homeLocationId;
+  function create(event) {
+    event.preventDefault();
+    const form = event.currentTarget,
+      f = form.elements;
+    run(async () => {
+      const employeeNumber =
+        "EMP-" + crypto.randomUUID().slice(0, 6).toUpperCase();
+      await call("/api/users/employees", "POST", {
+        employeeNumber,
+        firstName: f.firstName.value.trim(),
+        lastName: f.lastName.value.trim(),
+        workEmail: f.email.value.trim(),
+        jobTitle: f.jobTitle.value.trim() || undefined,
+        department: f.department.value.trim() || undefined,
+        homeLocationId: f.warehouse.value || undefined,
+      });
+      form.reset();
+      load();
+      N("Employee added as " + employeeNumber + ".");
+    });
+  }
   return (
     <>
+      {!demo && (
+        <>
+          <h3>Add employee</h3>
+          <form className="entry-form" onSubmit={create}>
+            <label>
+              First name
+              <input name="firstName" required maxLength="100" pattern=".*\S.*" />
+            </label>
+            <label>
+              Last name
+              <input name="lastName" required maxLength="100" pattern=".*\S.*" />
+            </label>
+            <label>
+              Work email
+              <input name="email" type="email" required maxLength="255" />
+            </label>
+            <label>
+              Job title (optional)
+              <input name="jobTitle" maxLength="120" />
+            </label>
+            <label>
+              Department (optional)
+              <input name="department" maxLength="120" />
+            </label>
+            <label>
+              Warehouse (optional)
+              <select name="warehouse" defaultValue="">
+                <option value="">None</option>
+                {warehouses.map((w) => (
+                  <option key={w.locationId} value={w.locationId}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="acts">
+              <button disabled={busy}>Save employee</button>
+            </div>
+          </form>
+        </>
+      )}
       <DataTable
         name="employees"
         rows={rows}
         rowKey={(e) => e.employeeId}
-        empty="No employees yet. Add one under Setup."
+        empty="No employees yet. Add one above."
         columns={[
           {
             title: "Name",
@@ -360,6 +482,8 @@ export function Employees({ call, run, busy }) {
           },
           { title: "Number", value: (e) => e.employeeNumber },
           { title: "Email", value: (e) => e.workEmail },
+          { title: "Job title", value: (e) => e.jobTitle },
+          { title: "Warehouse", value: warehouse },
           {
             title: "Status",
             value: (e) => e.employmentStatus,
@@ -369,9 +493,7 @@ export function Employees({ call, run, busy }) {
         view={(e) => (
           <Facts
             items={[
-              ["Job title", e.jobTitle],
               ["Department", e.department],
-              ["Location", e.homeLocationId],
               ["Hired", e.hiredAt && date(e.hiredAt)],
               ["Employee ID", e.employeeId],
             ]}

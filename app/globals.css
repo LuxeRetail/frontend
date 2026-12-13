@@ -1174,3 +1174,20 @@ input[hidden]{display:none}
 .side-end{flex-direction:row;gap:8px;margin-top:8px;padding-top:0}
 .side small{padding-bottom:8px}
 }
+.badge.in.stock{background:#dff1e3;color:#1d6b34}
+.badge.low.stock{background:#fdf0cf;color:#8a6200}
+.badge.out.of.stock{background:#f4dad8;color:#a22e26}
+.badge.not.stocked{background:#eee;color:#555}
+.kpi.selected{border-color:#231f1c;box-shadow:inset 0 0 0 1px #231f1c}
+.kpi:disabled{opacity:1;cursor:default}
+.mini{width:100%;max-width:760px;border-collapse:collapse;font-size:13px;margin:6px 0 14px;background:#fff}
+.mini th{text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+.mini td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.mini .num{text-align:right}
+.tag{margin-left:8px;padding:2px 8px;border-radius:10px;background:#231f1c;color:#fff;font-size:10px}
+.bars{display:grid;gap:8px;max-width:760px;margin:10px 0 18px}
+.bar-row{display:grid;grid-template-columns:minmax(120px,200px) 1fr 60px;gap:12px;align-items:center;font-size:13px}
+.bar-row b{text-align:right}
+.bar{height:12px;border-radius:6px;background:#ece7e1;overflow:hidden}
+.bar i{display:block;height:100%;background:#8c5a3c}
+.entry-form>button{height:38px;padding:0 16px;border:1px solid #cfc7bf;border-radius:4px;background:#fff;font-size:12px}
