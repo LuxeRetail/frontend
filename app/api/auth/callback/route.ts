@@ -4,25 +4,29 @@ import {
   authMode,
   cognitoConfig,
   OAUTH_STATE_COOKIE,
+  requestOrigin,
   sessionCookieOptions,
   SESSION_COOKIE,
 } from "@/lib/session";
 
 export async function GET(request: Request) {
+  const origin = requestOrigin(request);
+  // Parse the callback query (code/state) from the incoming request; only the
+  // redirect target needs the public origin.
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const stored = (await cookies()).get(OAUTH_STATE_COOKIE)?.value;
 
   if (!code || !state || !stored) {
-    return NextResponse.redirect(new URL("/login?error=state", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=state", origin), 303);
   }
   const [expected, next] = stored.split("|");
   if (state !== expected) {
-    return NextResponse.redirect(new URL("/login?error=state", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=state", origin), 303);
   }
   if (authMode() !== "cognito") {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL("/login", origin));
   }
 
   const config = cognitoConfig();
@@ -48,18 +52,18 @@ export async function GET(request: Request) {
     cache: "no-store",
   });
   if (!tokenResponse.ok) {
-    return NextResponse.redirect(new URL("/login?error=auth", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=auth", origin), 303);
   }
   const tokens = (await tokenResponse.json()) as {
     access_token?: string;
     expires_in?: number;
   };
   if (!tokens.access_token) {
-    return NextResponse.redirect(new URL("/login?error=auth", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=auth", origin), 303);
   }
 
   const response = NextResponse.redirect(
-    new URL(next || "/account", request.url),
+    new URL(next || "/account", origin),
     303,
   );
   response.cookies.set(

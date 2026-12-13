@@ -39,6 +39,30 @@ export function cognitoConfig(): CognitoConfig {
 }
 
 /**
+ * Public origin of the incoming request.
+ *
+ * The standalone server builds request.url from its bind address, so behind a
+ * reverse proxy (Caddy in the EC2 stack) request.url is http://0.0.0.0:3000 and
+ * an absolute redirect would send the browser to the container's loopback. The
+ * proxy forwards the host the browser used in x-forwarded-host.
+ */
+export function requestOrigin(request: Request): string {
+  const headers = request.headers;
+  const forwardedHost = headers.get("x-forwarded-host")?.split(",")[0].trim();
+  const host = forwardedHost || headers.get("host")?.trim();
+  const forwardedProto = headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    .trim()
+    .toLowerCase();
+  const protocol = forwardedProto === "https" ? "https" : "http";
+  if (host && /^[a-z0-9.\-[\]:]+$/i.test(host)) {
+    return `${protocol}://${host}`;
+  }
+  return new URL(request.url).origin;
+}
+
+/**
  * Cookies over plain HTTP must not be marked Secure or the browser drops them.
  * Behind the ALB the original scheme is forwarded in x-forwarded-proto.
  */

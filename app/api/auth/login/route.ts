@@ -4,6 +4,7 @@ import {
   authMode,
   cognitoConfig,
   OAUTH_STATE_COOKIE,
+  requestOrigin,
   safeNext,
   sessionCookieOptions,
   SESSION_COOKIE,
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   const next = safeNext(url.searchParams.get("next"));
 
   if (authMode() !== "cognito") {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL("/login", requestOrigin(request)));
   }
 
   const config = cognitoConfig();
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const origin = requestOrigin(request);
   if (authMode() === "cognito") {
     return GET(request);
   }
@@ -45,7 +47,7 @@ export async function POST(request: Request) {
   const next = safeNext(form.get("next"));
 
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return NextResponse.redirect(new URL("/login?error=email", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=email", origin), 303);
   }
 
   // Local development identity. Production uses Cognito through GET above.
@@ -55,14 +57,14 @@ export async function POST(request: Request) {
     body: JSON.stringify({ subject: email, email, roles }),
   });
   if (!tokenResponse.ok) {
-    return NextResponse.redirect(new URL("/login?error=auth", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=auth", origin), 303);
   }
   const tokens = (await tokenResponse.json()) as { accessToken?: string };
   if (!tokens.accessToken) {
-    return NextResponse.redirect(new URL("/login?error=auth", request.url), 303);
+    return NextResponse.redirect(new URL("/login?error=auth", origin), 303);
   }
 
-  const response = NextResponse.redirect(new URL(next, request.url), 303);
+  const response = NextResponse.redirect(new URL(next, origin), 303);
   response.cookies.set(
     SESSION_COOKIE,
     tokens.accessToken,

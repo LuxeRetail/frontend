@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { gatewayFetch } from "@/lib/gateway";
-import { sessionToken } from "@/lib/session";
+import { requestOrigin, sessionToken } from "@/lib/session";
 
 type Context = { params: Promise<{ orderId: string }> };
 
 export async function POST(request: Request, { params }: Context) {
+  const origin = requestOrigin(request);
   const { orderId } = await params;
   const token = await sessionToken();
   if (!token) {
     return NextResponse.redirect(
-      new URL(`/login?next=/account/orders/${orderId}`, request.url),
+      new URL(`/login?next=/account/orders/${orderId}`, origin),
       303,
     );
   }
@@ -22,5 +23,5 @@ export async function POST(request: Request, { params }: Context) {
   const target = response.ok
     ? `/account/orders/${orderId}`
     : `/account/orders/${orderId}?error=cancel`;
-  return NextResponse.redirect(new URL(target, request.url), 303);
+  return NextResponse.redirect(new URL(target, origin), 303);
 }
