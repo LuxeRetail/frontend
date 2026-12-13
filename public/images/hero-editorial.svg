@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" role="img" aria-label="Editorial still life with over-ear headphones, a ceramic vase and afternoon light">
+  <defs>
+    <linearGradient id="heroWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7efe2"/>
+      <stop offset="0.6" stop-color="#efe2ce"/>
+      <stop offset="1" stop-color="#e3d1b7"/>
+    </linearGradient>
+    <linearGradient id="heroArch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ead7bd"/>
+      <stop offset="1" stop-color="#d3b894"/>
+    </linearGradient>
+    <linearGradient id="heroFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cbb191"/>
+      <stop offset="1" stop-color="#b29573"/>
+    </linearGradient>
+    <linearGradient id="heroPlinth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9dcc8"/>
+      <stop offset="1" stop-color="#c3ab8b"/>
+    </linearGradient>
+    <linearGradient id="heroMetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f3b2b"/>
+      <stop offset="0.4" stop-color="#2a201a"/>
+      <stop offset="0.7" stop-color="#5b4433"/>
+      <stop offset="1" stop-color="#1d1611"/>
+    </linearGradient>
+    <linearGradient id="heroCup" x1="0.2" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#3b2c22"/>
+      <stop offset="0.5" stop-color="#231a15"/>
+      <stop offset="1" stop-color="#140f0c"/>
+    </linearGradient>
+    <linearGradient id="vase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6b592"/>
+      <stop offset="0.45" stop-color="#c39d77"/>
+      <stop offset="1" stop-color="#96714f"/>
+    </linearGradient>
+    <radialGradient id="heroGlow" cx="0.28" cy="0.12" r="0.6">
+      <stop offset="0" stop-color="#fffdf6" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fffdf6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="heroBlur" x="-50%" y="-60%" width="200%" height="240%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="heroBlurSmall" x="-50%" y="-60%" width="200%" height="240%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="heroGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="1500" fill="url(#heroWall)"/>
+
+  <!-- arch niche -->
+  <path d="M150 1500V640a450 450 0 0 1 900 0v860z" fill="url(#heroArch)" opacity="0.75"/>
+  <path d="M150 1500V640a450 450 0 0 1 900 0v860z" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4"/>
+
+  <!-- sunlight wash -->
+  <polygon points="0,0 520,0 300,1500 0,1500" fill="#fff8ea" opacity="0.5"/>
+  <polygon points="700,0 1200,0 1200,420 860,1500 640,1500" fill="#fff3df" opacity="0.25"/>
+  <rect width="1200" height="1500" fill="url(#heroGlow)"/>
+
+  <!-- floor -->
+  <rect y="1218" width="1200" height="282" fill="url(#heroFloor)"/>
+  <path d="M0 1218h1200" stroke="#a98a66" stroke-opacity="0.5" stroke-width="3"/>
+
+  <!-- cast shadows -->
+  <ellipse cx="590" cy="1268" rx="390" ry="40" fill="#4c351f" opacity="0.26" filter="url(#heroBlur)"/>
+  <ellipse cx="470" cy="1150" rx="250" ry="26" fill="#3a2716" opacity="0.28" filter="url(#heroBlurSmall)"/>
+  <ellipse cx="965" cy="1212" rx="120" ry="20" fill="#3a2716" opacity="0.3" filter="url(#heroBlurSmall)"/>
+
+  <!-- plinth -->
+  <rect x="250" y="1000" width="640" height="236" rx="14" fill="url(#heroPlinth)"/>
+  <rect x="250" y="1000" width="640" height="30" rx="14" fill="#f3e8d7"/>
+  <path d="M278 1044h584" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2"/>
+
+  <!-- headphones, three-quarter, resting angled -->
+  <g transform="translate(568 926) rotate(-9) scale(0.66) translate(-600 -900)">
+    <path d="M330 792C330 486 870 486 870 792" fill="none" stroke="url(#heroMetal)" stroke-width="54" stroke-linecap="round"/>
+    <path d="M330 792C330 486 870 486 870 792" fill="none" stroke="#ffe9c9" stroke-opacity="0.22" stroke-width="12" stroke-linecap="round" transform="translate(0 -11)"/>
+    <path d="M364 772C364 528 836 528 836 772" fill="none" stroke="#160f0a" stroke-width="26" stroke-linecap="round"/>
+    <rect x="298" y="756" width="64" height="104" rx="30" fill="url(#heroMetal)"/>
+    <rect x="838" y="756" width="64" height="104" rx="30" fill="url(#heroMetal)"/>
+    <g>
+      <ellipse cx="330" cy="902" rx="124" ry="146" fill="url(#heroCup)"/>
+      <ellipse cx="330" cy="902" rx="124" ry="146" fill="#ffffff" opacity="0.07"/>
+      <ellipse cx="330" cy="902" rx="124" ry="146" fill="none" stroke="#6d5340" stroke-opacity="0.6" stroke-width="3"/>
+      <ellipse cx="330" cy="912" rx="94" ry="114" fill="#100b08"/>
+      <ellipse cx="330" cy="912" rx="94" ry="114" fill="none" stroke="#000000" stroke-opacity="0.6" stroke-width="5"/>
+      <ellipse cx="436" cy="890" r="6" fill="#d8b07b"/>
+    </g>
+    <g>
+      <ellipse cx="870" cy="902" rx="124" ry="146" fill="url(#heroCup)"/>
+      <ellipse cx="870" cy="902" rx="124" ry="146" fill="#ffffff" opacity="0.07"/>
+      <ellipse cx="870" cy="902" rx="124" ry="146" fill="none" stroke="#6d5340" stroke-opacity="0.6" stroke-width="3"/>
+      <ellipse cx="870" cy="912" rx="94" ry="114" fill="#100b08"/>
+      <ellipse cx="870" cy="912" rx="94" ry="114" fill="none" stroke="#000000" stroke-opacity="0.6" stroke-width="5"/>
+      <circle cx="764" cy="890" r="6" fill="#d8b07b"/>
+    </g>
+  </g>
+
+  <!-- ceramic vase with dried stems -->
+  <g>
+    <path d="M938 1210c-30-6-46-34-46-70 0-30 8-52 20-66 8-10 12-20 12-36h44c0 16 4 26 12 36 12 14 20 36 20 66 0 36-16 64-46 70z" fill="url(#vase)"/>
+    <path d="M948 1038c-2-96-34-178-92-236" fill="none" stroke="#7f6a4a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M952 1038c6-74 30-130 68-170" fill="none" stroke="#8a7551" stroke-width="4" stroke-linecap="round"/>
+    <path d="M946 1038c-4-52-18-92-42-124" fill="none" stroke="#75603f" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="862" cy="812" rx="18" ry="7" fill="#a08a63" transform="rotate(-40 862 812)"/>
+    <ellipse cx="882" cy="866" rx="16" ry="6" fill="#b39a70" transform="rotate(-52 882 866)"/>
+    <ellipse cx="1012" cy="874" rx="17" ry="6" fill="#a08a63" transform="rotate(-28 1012 874)"/>
+    <ellipse cx="1030" cy="912" rx="14" ry="5" fill="#b39a70" transform="rotate(18 1030 912)"/>
+    <ellipse cx="892" cy="928" rx="15" ry="6" fill="#8f7952" transform="rotate(-64 892 928)"/>
+    <ellipse cx="936" cy="1214" rx="58" ry="9" fill="#5a4027" opacity="0.3" filter="url(#heroBlurSmall)"/>
+  </g>
+
+  <!-- fine editorial rule -->
+  <path d="M150 1380h900" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+
+  <rect width="1200" height="1500" filter="url(#heroGrain)" opacity="0.035"/>
+</svg>

@@ -45,7 +45,7 @@ export default async function AccountPage({ searchParams }: Props) {
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.3em] text-[#a8824c]">Account</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-[#7f5b2b]">Account</p>
           <h1 className="font-display mt-3 text-4xl sm:text-5xl">{name}</h1>
           <p className="mt-2 text-sm text-black/55">{me.email}</p>
         </div>
@@ -150,7 +150,7 @@ export default async function AccountPage({ searchParams }: Props) {
                     className="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-white/50"
                   >
                     <div>
-                      <p className="font-mono text-xs text-black/50">{order.orderNumber}</p>
+                      <p className="font-mono text-xs text-black/60">{order.orderNumber}</p>
                       <p className="mt-1 text-sm">
                         {order.items.length} {order.items.length === 1 ? "item" : "items"} ·{" "}
                         {order.items[0]?.productName ?? "Order"}
@@ -183,7 +183,7 @@ export default async function AccountPage({ searchParams }: Props) {
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex justify-between gap-6">
-      <dt className="text-black/50">{label}</dt>
+      <dt className="text-black/60">{label}</dt>
       <dd className={mono ? "font-mono text-xs text-black/70" : "text-right"}>{value}</dd>
     </div>
   );
@@ -201,7 +201,7 @@ function Field({
 } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="text-[11px] uppercase tracking-[0.18em] text-black/50">{label}</span>
+      <span className="text-[11px] uppercase tracking-[0.18em] text-black/60">{label}</span>
       <input
         name={name}
         type={type}

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" role="img" aria-label="Matte black over-ear headphones on a warm studio plinth">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8f3ea"/>
+      <stop offset="0.55" stop-color="#efe6d6"/>
+      <stop offset="1" stop-color="#e2d5c1"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.7" cy="0.18" r="0.65">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efe3cf"/>
+      <stop offset="1" stop-color="#ddcdb3"/>
+    </linearGradient>
+    <linearGradient id="plinthTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efe5d5"/>
+      <stop offset="1" stop-color="#dccbb1"/>
+    </linearGradient>
+    <linearGradient id="plinthFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d3c0a4"/>
+      <stop offset="1" stop-color="#b7a184"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a4a4d"/>
+      <stop offset="0.35" stop-color="#2c2c2f"/>
+      <stop offset="0.62" stop-color="#565659"/>
+      <stop offset="1" stop-color="#1e1e20"/>
+    </linearGradient>
+    <linearGradient id="metalEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#77777b"/>
+      <stop offset="1" stop-color="#232326"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#3a3a3d"/>
+      <stop offset="0.45" stop-color="#202023"/>
+      <stop offset="1" stop-color="#101012"/>
+    </linearGradient>
+    <radialGradient id="cupSheen" cx="0.32" cy="0.22" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cushion" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#26262a"/>
+      <stop offset="1" stop-color="#0b0b0d"/>
+    </linearGradient>
+    <filter id="softShadow" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <rect width="1200" height="1500" fill="url(#light)"/>
+
+  <path d="M216 1250V648a384 384 0 0 1 768 0v602z" fill="url(#arch)" opacity="0.85"/>
+
+  <ellipse cx="600" cy="1236" rx="430" ry="34" fill="#6b5638" opacity="0.22" filter="url(#softShadow)"/>
+  <ellipse cx="600" cy="1138" rx="286" ry="30" fill="#3d2f1b" opacity="0.30" filter="url(#softShadow)"/>
+
+  <g>
+    <rect x="186" y="1136" width="828" height="118" rx="12" fill="url(#plinthFace)"/>
+    <rect x="186" y="1136" width="828" height="26" rx="12" fill="url(#plinthTop)"/>
+    <path d="M212 1174h776" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  </g>
+
+  <g>
+    <!-- headband -->
+    <path d="M330 792C330 486 870 486 870 792" fill="none" stroke="url(#metal)" stroke-width="54" stroke-linecap="round"/>
+    <path d="M330 792C330 486 870 486 870 792" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="12" stroke-linecap="round" transform="translate(0 -11)"/>
+    <path d="M364 772C364 528 836 528 836 772" fill="none" stroke="#151517" stroke-width="26" stroke-linecap="round"/>
+    <path d="M364 772C364 528 836 528 836 772" fill="none" stroke="#4a4a4d" stroke-opacity="0.55" stroke-width="7" stroke-linecap="round" transform="translate(0 -6)"/>
+
+    <!-- yokes -->
+    <rect x="298" y="756" width="64" height="104" rx="30" fill="url(#metalEdge)"/>
+    <rect x="838" y="756" width="64" height="104" rx="30" fill="url(#metalEdge)"/>
+    <rect x="312" y="772" width="14" height="62" rx="7" fill="#9a9a9e" opacity="0.35"/>
+    <rect x="852" y="772" width="14" height="62" rx="7" fill="#9a9a9e" opacity="0.35"/>
+
+    <!-- left cup -->
+    <g transform="rotate(-5 330 900)">
+      <ellipse cx="330" cy="902" rx="124" ry="146" fill="url(#cup)"/>
+      <ellipse cx="330" cy="902" rx="124" ry="146" fill="url(#cupSheen)"/>
+      <ellipse cx="330" cy="902" rx="124" ry="146" fill="none" stroke="#5d5d61" stroke-opacity="0.55" stroke-width="3"/>
+      <ellipse cx="330" cy="912" rx="94" ry="114" fill="url(#cushion)"/>
+      <ellipse cx="330" cy="912" rx="94" ry="114" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="5"/>
+      <ellipse cx="304" cy="866" rx="30" ry="52" fill="#ffffff" opacity="0.10" transform="rotate(-18 304 866)"/>
+      <circle cx="436" cy="890" r="6" fill="#b99a63"/>
+    </g>
+
+    <!-- right cup -->
+    <g transform="rotate(5 870 900)">
+      <ellipse cx="870" cy="902" rx="124" ry="146" fill="url(#cup)"/>
+      <ellipse cx="870" cy="902" rx="124" ry="146" fill="url(#cupSheen)"/>
+      <ellipse cx="870" cy="902" rx="124" ry="146" fill="none" stroke="#5d5d61" stroke-opacity="0.55" stroke-width="3"/>
+      <ellipse cx="870" cy="912" rx="94" ry="114" fill="url(#cushion)"/>
+      <ellipse cx="870" cy="912" rx="94" ry="114" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="5"/>
+      <ellipse cx="844" cy="866" rx="30" ry="52" fill="#ffffff" opacity="0.10" transform="rotate(-18 844 866)"/>
+      <circle cx="764" cy="890" r="6" fill="#b99a63"/>
+    </g>
+  </g>
+
+  <rect width="1200" height="1500" filter="url(#grain)" opacity="0.035"/>
+</svg>

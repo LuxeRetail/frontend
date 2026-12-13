@@ -18,7 +18,7 @@ export default function CartLink() {
 
   return (
     <Link href="/cart" className="text-black/70 transition-colors hover:text-black">
-      Cart{count > 0 ? <span className="ml-1 text-[#a8824c]">({count})</span> : null}
+      Cart{count > 0 ? <span className="ml-1 text-[#7f5b2b]">({count})</span> : null}
     </Link>
   );
 }

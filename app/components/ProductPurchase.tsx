@@ -39,7 +39,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
     <div className="mt-8 space-y-6">
       {active.length > 1 ? (
         <div>
-          <p className="text-[11px] uppercase tracking-[0.22em] text-black/50">Edition</p>
+          <p className="text-[11px] uppercase tracking-[0.22em] text-black/60">Edition</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {active.map((variant) => (
               <VariantButton

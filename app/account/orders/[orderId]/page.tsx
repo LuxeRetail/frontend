@@ -41,14 +41,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-12">
       <Link
         href="/account"
-        className="text-xs uppercase tracking-[0.22em] text-black/50 hover:text-black"
+        className="text-xs uppercase tracking-[0.22em] text-black/60 hover:text-black"
       >
         ← Back to account
       </Link>
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-b border-black/10 pb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.3em] text-[#a8824c]">Order</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-[#7f5b2b]">Order</p>
           <h1 className="font-display mt-2 font-mono text-2xl">{order.orderNumber}</h1>
         </div>
         <span className="rounded-full bg-[#141414] px-4 py-1.5 text-[11px] uppercase tracking-[0.18em] text-[#faf8f4]">
@@ -78,7 +78,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           <li key={item.sku} className="flex justify-between gap-6 py-4">
             <div>
               <p className="font-display text-lg">{item.productName}</p>
-              <p className="text-xs text-black/50">
+              <p className="text-xs text-black/60">
                 {item.variantLabel} · {item.sku} · qty {item.quantity}
               </p>
             </div>
@@ -144,7 +144,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 function Total({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-6">
-      <dt className="text-black/50">{label}</dt>
+      <dt className="text-black/60">{label}</dt>
       <dd>{value}</dd>
     </div>
   );

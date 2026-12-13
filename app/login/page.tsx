@@ -38,7 +38,7 @@ export default async function LoginPage({ searchParams }: Props) {
         </div>
 
         <div className="max-w-md">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-[#a8824c]">Account</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-[#7f5b2b]">Account</p>
           <h1 className="font-display mt-3 text-4xl">Sign in</h1>
 
           {error ? (
@@ -63,7 +63,7 @@ export default async function LoginPage({ searchParams }: Props) {
             <form action="/api/auth/login" method="post" className="mt-8 space-y-5">
               <input type="hidden" name="next" value={next} />
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.18em] text-black/50">
+                <span className="text-[11px] uppercase tracking-[0.18em] text-black/60">
                   Email
                 </span>
                 <input
@@ -92,7 +92,7 @@ export default async function LoginPage({ searchParams }: Props) {
             </form>
           )}
 
-          <p className="mt-8 text-sm text-black/50">
+          <p className="mt-8 text-sm text-black/60">
             Just browsing?{" "}
             <Link href="/" className="text-black underline underline-offset-4">
               Return to the shop

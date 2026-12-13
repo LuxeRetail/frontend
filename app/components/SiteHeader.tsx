@@ -9,12 +9,15 @@ export default async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-black/10 bg-[#faf8f4]/90 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5">
         <Link href="/" className="font-display text-xl tracking-[0.18em] uppercase">
-          Luxe<span className="text-[#a8824c]">Retail</span>
+          Luxe<span className="text-[#7f5b2b]">Retail</span>
         </Link>
 
         <nav className="flex items-center gap-5 text-sm">
-          <Link href="/" className="hidden text-black/70 transition-colors hover:text-black sm:block">
+          <Link href="/#collection" className="hidden text-black/70 transition-colors hover:text-black sm:block">
             Shop
+          </Link>
+          <Link href="/#atelier" className="hidden text-black/70 transition-colors hover:text-black sm:block">
+            Atelier
           </Link>
           <CartLink />
           {token ? (
@@ -50,9 +53,9 @@ export function SiteHeaderFallback() {
     <header className="border-b border-black/10 bg-[#faf8f4]">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
         <span className="font-display text-xl tracking-[0.18em] uppercase">
-          Luxe<span className="text-[#a8824c]">Retail</span>
+          Luxe<span className="text-[#7f5b2b]">Retail</span>
         </span>
-        <span className="text-sm text-black/40">Loading…</span>
+        <span className="text-sm text-black/60">Loading…</span>
       </div>
     </header>
   );

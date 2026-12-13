@@ -15,6 +15,15 @@ API Gateway with the JWT held in an httpOnly cookie.
 - Multi-stage production `Dockerfile` using Next.js standalone output and
   `/api/health` for liveness probes.
 
+## Product imagery
+
+The catalog API has no image field, so `lib/productImage.ts` maps each product
+to one of the artworks in `public/images/`. Audio products match their finish
+(noir/black/charcoal/graphite or sand/beige/champagne/tan/ivory) when the name
+says so; everything else uses the first hex nibble of the product UUID as a
+stable fallback. The same product therefore looks the same on the grid, the
+detail page and after a reload, and renaming a product does not break its image.
+
 ## Environment
 
 Copy `.env.example` to `.env.local` for `next dev`, or provide the same variables

@@ -143,7 +143,7 @@ export default function CartView() {
                 <div className="flex justify-between gap-4">
                   <div>
                     <p className="font-display text-lg leading-snug">{line.productName}</p>
-                    <p className="text-xs text-black/50">{line.variantLabel}</p>
+                    <p className="text-xs text-black/60">{line.variantLabel}</p>
                   </div>
                   <p className="text-sm">
                     {formatMoney(line.unitPriceMinor * line.quantity, line.currency)}
@@ -164,7 +164,7 @@ export default function CartView() {
                   <button
                     type="button"
                     onClick={() => remove(line.sku)}
-                    className="text-black/50 underline underline-offset-4 hover:text-black"
+                    className="text-black/60 underline underline-offset-4 hover:text-black"
                   >
                     Remove
                   </button>
@@ -175,7 +175,7 @@ export default function CartView() {
         </ul>
 
         <div className="mt-6 flex items-baseline justify-between">
-          <span className="text-sm uppercase tracking-[0.2em] text-black/50">Subtotal</span>
+          <span className="text-sm uppercase tracking-[0.2em] text-black/60">Subtotal</span>
           <span className="font-display text-2xl">{formatMoney(subtotal, currency)}</span>
         </div>
         <p className="mt-2 text-xs text-black/45">
@@ -246,7 +246,7 @@ function Field({
 } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="text-[11px] uppercase tracking-[0.18em] text-black/50">{label}</span>
+      <span className="text-[11px] uppercase tracking-[0.18em] text-black/60">{label}</span>
       <input
         name={name}
         type={type}
