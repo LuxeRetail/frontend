@@ -1,13 +1,16 @@
 import { useState } from "react";
 import Setup from "./setup";
+import { Catalog, Customers, Overview } from "./crm";
 import { demo, list, money } from "./shop";
 const services = ["user", "product", "inventory", "order", "notification"];
 const tabs = [
-  "Notifications",
-  "Inventory",
-  "Products",
+  "Overview",
+  "Catalog",
   "Orders",
   "Customers",
+  "Inventory",
+  "Notifications",
+  "Products",
   "Employees",
   "Health",
   "Setup",
@@ -50,6 +53,7 @@ export default function Admin({
   data,
   patch,
   call,
+  up,
   products,
   run,
   busy,
@@ -57,7 +61,7 @@ export default function Admin({
   N,
   E,
 }) {
-  const [tab, set] = useState("Notifications"),
+  const [tab, set] = useState(demo ? "Notifications" : "Overview"),
     [id, I] = useState(data.focus || ""),
     [rows, R] = useState(data.events.filter((x) => x.eventId === id)),
     [stock, W] = useState(null),
@@ -89,7 +93,7 @@ export default function Admin({
             }),
           ),
         );
-      if (["Customers", "Employees", "Orders"].includes(t))
+      if (["Employees", "Orders"].includes(t))
         R(
           demo
             ? t === "Orders"
@@ -142,7 +146,13 @@ export default function Admin({
       <small>
         {demo ? "Demo data · No AWS requests" : "Gateway · Staff access"}
       </small>
-      {tab === "Setup" ? (
+      {tab === "Overview" ? (
+        <Overview {...{ call, run, busy }} go={select} />
+      ) : tab === "Catalog" ? (
+        <Catalog {...{ call, up, run, busy, N, catalog }} />
+      ) : tab === "Customers" ? (
+        <Customers {...{ call, run, busy }} />
+      ) : tab === "Setup" ? (
         <Setup {...{ call, run, busy, catalog, data, patch, N }} />
       ) : tab === "Notifications" ? (
         <>

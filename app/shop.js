@@ -25,6 +25,27 @@ export async function api(path, token = "", method = "GET", body, key) {
   const raw = await r.text();
   return raw ? JSON.parse(raw) : null;
 }
+export async function upload(path, token, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const r = await fetch(base + path, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token },
+    body: form,
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!r.ok)
+    throw new Error(
+      {
+        400: "Use a JPEG, PNG, GIF or WebP image up to 5 MB.",
+        401: "Sign in again to continue.",
+        403: "This account does not have access.",
+        404: "Product not found.",
+        413: "Image is too large.",
+      }[r.status] || "Upload failed (" + r.status + ").",
+    );
+  return r.json();
+}
 export const money = (v, c = "LKR") =>
   new Intl.NumberFormat("en-LK", {
     style: "currency",

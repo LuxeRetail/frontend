@@ -11,6 +11,7 @@ import {
   list,
   money,
   addressBody,
+  upload,
 } from "./shop";
 import { login, callback, logout, staff } from "./auth";
 import { Icon, Photo, Clock, Drawer, Qty, Address } from "./ui";
@@ -92,6 +93,7 @@ export default function Store() {
     currency = bag[0]?.currency;
   const admin = demo || staff(token);
   const call = (path, ...args) => api(path, token, ...args);
+  const up = (path, file) => upload(path, token, file);
   function open(name = "") {
     E("");
     N("");
@@ -1129,7 +1131,7 @@ export default function Store() {
           )}
           {panel === "Store management" && admin && (
             <Admin
-              {...{ data, patch, call, products, run, busy, catalog, N, E }}
+              {...{ data, patch, call, up, products, run, busy, catalog, N, E }}
             />
           )}
           {error && (
