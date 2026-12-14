@@ -12,8 +12,17 @@ export async function api(path, token = "", method = "GET", body, key) {
     },
     body: JSON.stringify(body),
   });
-  if (!r.ok)
+  if (!r.ok) {
+    // A refused delete explains what still uses the record.
+    const reason =
+      method === "DELETE" && r.status === 409
+        ? await r
+            .json()
+            .then((b) => b.detail || b.message)
+            .catch(() => null)
+        : null;
     throw new Error(
+      reason ||
       {
         401: "Sign in again to continue.",
         403: "This account does not have access.",
@@ -22,6 +31,7 @@ export async function api(path, token = "", method = "GET", body, key) {
         503: "Service unavailable. Try again shortly.",
       }[r.status] || "Request failed (" + r.status + "). Check your details.",
     );
+  }
   const raw = await r.text();
   return raw ? JSON.parse(raw) : null;
 }

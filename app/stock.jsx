@@ -295,6 +295,18 @@ export function Warehouses(props) {
   const items = stockRows(products, stock);
   const inside = (l) => stock.filter((s) => s.locationId === l.locationId);
 
+  const remove = (l) => {
+    if (confirm("Delete " + l.name + " permanently? This cannot be undone."))
+      run(async () => {
+        try {
+          await call("/api/inventory/locations/" + enc(l.locationId), "DELETE");
+        } finally {
+          await fetchAll();
+        }
+        N(l.name + " deleted.");
+      });
+  };
+
   const save = (e, locationId) => {
     e.preventDefault();
     const form = e.currentTarget,
@@ -335,6 +347,16 @@ export function Warehouses(props) {
         rowKey={(l) => l.locationId}
         busy={busy}
         empty="No warehouses yet. Add one above."
+        actions={
+          demo
+            ? undefined
+            : (l) =>
+                l.locationId !== ORDER_WAREHOUSE && (
+                  <button disabled={busy} onClick={() => remove(l)}>
+                    Delete
+                  </button>
+                )
+        }
         columns={[
           {
             title: "Warehouse",

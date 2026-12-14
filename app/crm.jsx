@@ -161,11 +161,20 @@ const spent = (orders) =>
     .filter((o) => !/CANCEL/i.test(o.status))
     .reduce((s, o) => s + (o.totalMinor || 0), 0);
 
-function Addresses({ call, customerId }) {
+function Addresses({ call, run, busy, N, customerId }) {
   const [rows, setRows] = useState(null);
+  const path = "/api/users/customers/" + enc(customerId) + "/addresses";
+  const remove = (address) => {
+    if (confirm("Delete this address permanently?"))
+      run(async () => {
+        await call(path + "/" + enc(address.addressId), "DELETE");
+        setRows((found) => found.filter((a) => a !== address));
+        N("Address deleted.");
+      });
+  };
   useEffect(() => {
     let active = true;
-    call("/api/users/customers/" + enc(customerId) + "/addresses")
+    call(path)
       .then(list)
       .catch(() => [])
       .then((found) => active && setRows(found));
@@ -176,10 +185,13 @@ function Addresses({ call, customerId }) {
   if (!rows) return <p>Loading addresses…</p>;
   if (!rows.length) return <p>No saved addresses.</p>;
   return rows.map((a, i) => (
-    <p key={i}>
+    <p key={a.addressId || i}>
       {[a.line1, a.line2, a.city, a.postalCode, a.countryCode]
         .filter(Boolean)
-        .join(", ")}
+        .join(", ")}{" "}
+      <button type="button" disabled={busy} onClick={() => remove(a)}>
+        Delete
+      </button>
     </p>
   ));
 }
@@ -202,6 +214,14 @@ export function Customers({ call, run, busy, N }) {
   if (demo) return <p>Customers need a connected gateway.</p>;
   if (!rows) return null;
   const mine = (c) => orders.filter((o) => o.customerId === c.customerId);
+  const remove = (c) => {
+    if (confirm("Delete " + name(c) + " permanently? This cannot be undone."))
+      run(async () => {
+        await call("/api/users/customers/" + enc(c.customerId), "DELETE");
+        setRows((found) => found.filter((r) => r.customerId !== c.customerId));
+        N("Customer deleted.");
+      });
+  };
   function create(e) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -248,6 +268,11 @@ export function Customers({ call, run, busy, N }) {
         rows={rows}
         rowKey={(c) => c.customerId}
         empty="No customers yet."
+        actions={(c) => (
+          <button disabled={busy} onClick={() => remove(c)}>
+            Delete
+          </button>
+        )}
         columns={[
           { title: "Customer", value: name },
           { title: "Email", value: (c) => c.contactEmail },
@@ -272,7 +297,10 @@ export function Customers({ call, run, busy, N }) {
               )}
             />
             <h4>Addresses</h4>
-            <Addresses call={call} customerId={c.customerId} />
+            <Addresses
+              {...{ call, run, busy, N }}
+              customerId={c.customerId}
+            />
             <h4>Orders</h4>
             {mine(c).map((o) => (
               <div className="row sub" key={o.orderId}>
@@ -402,6 +430,15 @@ export function Employees({ call, run, busy, N }) {
         .then(setWarehouses);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows) return null;
+  const remove = (e) => {
+    const who = [e.firstName, e.lastName].filter(Boolean).join(" ");
+    if (confirm("Delete " + who + " permanently? This cannot be undone."))
+      run(async () => {
+        await call("/api/users/employees/" + enc(e.employeeId), "DELETE");
+        load();
+        N(who + " deleted.");
+      });
+  };
   const warehouse = (e) =>
     warehouses.find((w) => w.locationId === e.homeLocationId)?.name ||
     e.homeLocationId;
@@ -474,6 +511,15 @@ export function Employees({ call, run, busy, N }) {
         rows={rows}
         rowKey={(e) => e.employeeId}
         empty="No employees yet. Add one above."
+        actions={
+          demo
+            ? undefined
+            : (e) => (
+                <button disabled={busy} onClick={() => remove(e)}>
+                  Delete
+                </button>
+              )
+        }
         columns={[
           {
             title: "Name",

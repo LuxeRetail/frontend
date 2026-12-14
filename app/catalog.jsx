@@ -60,7 +60,14 @@ function useCatalog({ call, run, catalog, N }) {
   useEffect(() => {
     if (!demo) load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, who, load, change };
+  const remove = (label, path) => {
+    if (confirm("Delete " + label + " permanently? This cannot be undone."))
+      change(async () => {
+        await call(path, "DELETE");
+        return label + " deleted.";
+      });
+  };
+  return { data, who, load, change, remove };
 }
 
 function Creator({ who }) {
@@ -143,7 +150,12 @@ function CategorySelect({ categories, ...rest }) {
 }
 
 export function Categories({ call, run, busy, N, catalog, showProducts }) {
-  const { data, who, load, change } = useCatalog({ call, run, catalog, N });
+  const { data, who, load, change, remove } = useCatalog({
+    call,
+    run,
+    catalog,
+    N,
+  });
   const [filter, setFilter] = useState("ALL"),
     [editing, setEditing] = useState("");
   if (demo) return <p>Categories need a connected gateway.</p>;
@@ -340,8 +352,9 @@ export function Categories({ call, run, busy, N, catalog, showProducts }) {
             </div>
           </>
         )}
-        actions={(c) =>
-          c.status !== "ARCHIVED" && (
+        actions={(c) => (
+          <>
+          {c.status !== "ARCHIVED" && (
             <>
               {c.status === "ACTIVE" ? (
                 <button
@@ -395,8 +408,12 @@ export function Categories({ call, run, busy, N, catalog, showProducts }) {
                 Archive
               </button>
             </>
-          )
-        }
+          )}
+            <button disabled={busy} onClick={() => remove(c.name, categoryPath(c))}>
+              Delete
+            </button>
+          </>
+        )}
       />
       <button className="secondary" disabled={busy} onClick={load}>
         Refresh
@@ -475,7 +492,12 @@ async function addVariant(call, productId, productName, f) {
 }
 
 export function Catalog({ call, up, run, busy, N, catalog, category, setCategory }) {
-  const { data, who, load, change } = useCatalog({ call, run, catalog, N });
+  const { data, who, load, change, remove } = useCatalog({
+    call,
+    run,
+    catalog,
+    N,
+  });
   const [filter, setFilter] = useState("ALL"),
     [adding, setAdding] = useState(false),
     pick = useRef(null),
@@ -775,6 +797,15 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
                       {v.status === "ACTIVE" ? "Unpublish" : "Publish"}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      remove(p.name + " " + v.variantName, variantPath(p, v))
+                    }
+                  >
+                    Delete
+                  </button>
                 </div>
               ))}
               {!archived && (
@@ -804,8 +835,9 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
             </>
           );
         }}
-        actions={(p) =>
-          p.status !== "ARCHIVED" && (
+        actions={(p) => (
+          <>
+          {p.status !== "ARCHIVED" && (
             <>
               {p.status === "ACTIVE" ? (
                 <button
@@ -862,8 +894,12 @@ export function Catalog({ call, up, run, busy, N, catalog, category, setCategory
                 Archive
               </button>
             </>
-          )
-        }
+          )}
+            <button disabled={busy} onClick={() => remove(p.name, productPath(p))}>
+              Delete
+            </button>
+          </>
+        )}
       />
       <button className="secondary" disabled={busy} onClick={load}>
         Refresh
