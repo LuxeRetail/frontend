@@ -71,7 +71,7 @@ function useStock({ call, run, data, patch, products, N }) {
   return { view, load, fetchAll, setOnHand };
 }
 
-function OnHand({ record, sku, locationId, setOnHand, busy }) {
+function OnHand({ record, sku, locationId, setOnHand, busy, lowerOnly }) {
   return (
     <form
       className="rename"
@@ -91,6 +91,7 @@ function OnHand({ record, sku, locationId, setOnHand, busy }) {
         step="1"
         required
         min={record?.reservedQty || 0}
+        max={lowerOnly ? record?.onHandQty : undefined}
         aria-label={"On hand for " + sku + " in " + locationId}
         placeholder="0"
         key={record?.version || 0}
@@ -230,11 +231,14 @@ export function Inventory(props) {
                       {record ? available(record) : "Not stocked"}
                     </td>
                     <td>
-                      <OnHand
-                        {...{ record, setOnHand, busy }}
-                        sku={r.sku}
-                        locationId={l.locationId}
-                      />
+                      {(record || !r.archived) && (
+                        <OnHand
+                          {...{ record, setOnHand, busy }}
+                          sku={r.sku}
+                          locationId={l.locationId}
+                          lowerOnly={r.archived}
+                        />
+                      )}
                     </td>
                   </tr>
                 );
@@ -372,7 +376,14 @@ export function Warehouses(props) {
           },
           { title: "Code", value: (l) => l.locationId },
           { title: "Country", value: (l) => l.countryCode },
-          { title: "Items", num: true, value: (l) => inside(l).length },
+          {
+            title: "Items",
+            num: true,
+            value: (l) =>
+              items.filter((i) =>
+                i.records.some((r) => r.locationId === l.locationId),
+              ).length,
+          },
           {
             title: "On hand",
             num: true,
@@ -388,7 +399,9 @@ export function Warehouses(props) {
           const held = items.filter((i) =>
             i.records.some((r) => r.locationId === l.locationId),
           );
-          const missing = items.filter((i) => !held.includes(i));
+          const missing = items.filter(
+            (i) => !i.archived && !held.includes(i),
+          );
           return (
             <>
               <h4>Stock in {l.name}</h4>
@@ -419,6 +432,7 @@ export function Warehouses(props) {
                               {...{ record, setOnHand, busy }}
                               sku={i.sku}
                               locationId={l.locationId}
+                              lowerOnly={i.archived}
                             />
                           </td>
                         </tr>
@@ -490,13 +504,15 @@ export function Warehouses(props) {
 /** Dashboard section: how much is on the shelves, where, and what is running out. */
 export function StockSummary({ products, locations, stock, go }) {
   const rows = stockRows(products, stock);
-  const short = rows.filter((r) => level(r.records) !== "In stock");
+  const onSale = rows.filter((r) => !r.archived);
+  const short = onSale.filter((r) => level(r.records) !== "In stock");
   const perWarehouse = locations.map((l) => ({
     ...l,
     units: totals(stock.filter((s) => s.locationId === l.locationId)).available,
   }));
   const most = Math.max(1, ...perWarehouse.map((l) => l.units));
-  const count = (name) => rows.filter((r) => level(r.records) === name).length;
+  const count = (name) =>
+    onSale.filter((r) => level(r.records) === name).length;
   return (
     <>
       <h3>Stock</h3>

@@ -57,22 +57,31 @@ export function level(records) {
   return free <= LOW_STOCK ? "Low stock" : "In stock";
 }
 
-/** One row per sellable item (variant), with its stock record in each warehouse. */
+/**
+ * One row per item (variant), with its stock record in each warehouse. Archived
+ * items appear only while they still hold units, so those can be removed.
+ */
 export function stockRows(products, stock) {
   return products
-    .filter((p) => p.status !== "ARCHIVED")
     .flatMap((p) =>
-      (p.variants || [])
-        .filter((v) => v.status !== "ARCHIVED")
-        .map((v) => ({
+      (p.variants || []).map((v) => {
+        const archived = p.status === "ARCHIVED" || v.status === "ARCHIVED";
+        return {
           sku: v.sku,
-          product: p.name,
+          product: archived ? p.name + " (Archived)" : p.name,
           option: [v.variantName, v.optionValues?.color]
             .filter(Boolean)
             .join(" · "),
           categoryId: p.categoryId,
+          archived,
           records: stock.filter((s) => s.sku === v.sku),
-        })),
+        };
+      }),
+    )
+    .filter(
+      (row) =>
+        !row.archived ||
+        row.records.some((s) => s.onHandQty > 0 || s.reservedQty > 0),
     );
 }
 
